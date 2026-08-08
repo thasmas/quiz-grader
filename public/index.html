@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบตรวจข้อสอบ EE</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --green: #16a34a;
+    --red: #dc2626;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Tahoma, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px;
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .hidden { display: none !important; }
+  label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type { margin-top: 0; }
+  input[type="file"],
+  input[type="number"],
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; }
+  button {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 24px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover:not(:disabled) { background: var(--blue-dark); }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  button.secondary { background: #475569; }
+  button.secondary:hover:not(:disabled) { background: #334155; }
+  .status {
+    margin-top: 16px;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+  .status.error { color: var(--red); font-weight: bold; }
+  .progress {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--blue);
+    transition: width 0.3s ease;
+  }
+  #question-text {
+    font-size: 1.15rem;
+    line-height: 1.6;
+  }
+  .result-card {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 2px solid;
+  }
+  .result-card.correct { border-color: var(--green); background: #f0fdf4; }
+  .result-card.incorrect { border-color: var(--red); background: #fef2f2; }
+  .result-badge {
+    display: inline-block;
+    font-weight: bold;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    color: white;
+    margin-bottom: 8px;
+  }
+  .result-badge.correct { background: var(--green); }
+  .result-badge.incorrect { background: var(--red); }
+  .result-score { font-weight: bold; margin-bottom: 8px; }
+  .result-feedback { line-height: 1.5; }
+  .summary-total {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: var(--blue);
+    margin-bottom: 20px;
+  }
+  .summary-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .summary-item h3 {
+    margin: 0 0 8px 0;
+    font-size: 1rem;
+  }
+  .summary-item p { margin: 6px 0; font-size: 0.92rem; line-height: 1.5; }
+  .summary-item .label { font-weight: bold; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📝 ระบบออกข้อสอบและตรวจคำตอบ (EE)</h1>
+
+  <!-- ===== ขั้นที่ 1: อัปโหลดสไลด์ ===== -->
+  <section id="upload-section">
+    <h2>ขั้นที่ 1: อัปโหลดสไลด์ (PDF)</h2>
+    <form id="upload-form">
+      <label for="student-name-input">ชื่อของคุณ</label>
+      <input type="text" id="student-name-input" placeholder="พิมพ์ชื่อของคุณ" required>
+
+      <label for="slide-input">ไฟล์สไลด์ (PDF)</label>
+      <input type="file" id="slide-input" accept="application/pdf" required>
+
+      <label for="num-questions">จำนวนข้อ (10-20)</label>
+      <input type="number" id="num-questions" min="10" max="20" value="10">
+
+      <button type="submit" id="generate-btn">สร้างโจทย์</button>
+    </form>
+    <div id="upload-status" class="status"></div>
+  </section>
+
+  <!-- ===== ขั้นที่ 2: ทำข้อสอบทีละข้อ ===== -->
+  <section id="quiz-section" class="hidden">
+    <div class="progress" id="progress-text"></div>
+    <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
+
+    <h2 id="question-text"></h2>
+    <textarea id="answer-input" rows="6" placeholder="พิมพ์คำตอบของคุณที่นี่..."></textarea>
+    <button id="submit-answer-btn">ส่งคำตอบ</button>
+    <div id="grading-status" class="status"></div>
+
+    <div id="grade-result" class="hidden"></div>
+  </section>
+
+  <!-- ===== ขั้นที่ 3: สรุปผลคะแนน ===== -->
+  <section id="summary-section" class="hidden">
+    <h2>สรุปผลคะแนน</h2>
+    <div class="summary-total" id="summary-total"></div>
+    <div id="summary-list"></div>
+    <button id="restart-btn" class="secondary">เริ่มทำข้อสอบชุดใหม่</button>
+  </section>
+</div>
+
+<script>
+// ---------- ตัวแปรเก็บสถานะของแอป ----------
+let questions = [];     // รายการโจทย์ทั้งหมดที่ AI สร้างให้ [{question, answerKey}, ...]
+let currentIndex = 0;   // ข้อที่กำลังทำอยู่ (เริ่มที่ 0)
+let results = [];       // ผลตรวจแต่ละข้อ [{question, answerKey, studentAnswer, correct, score, feedback}, ...]
+
+// ---------- อ้างอิง element ต่างๆ ในหน้าเว็บ ----------
+const uploadSection = document.getElementById('upload-section');
+const quizSection = document.getElementById('quiz-section');
+const summarySection = document.getElementById('summary-section');
+
+const uploadForm = document.getElementById('upload-form');
+const studentNameInput = document.getElementById('student-name-input');
+const slideInput = document.getElementById('slide-input');
+const numQuestionsInput = document.getElementById('num-questions');
+const generateBtn = document.getElementById('generate-btn');
+const uploadStatus = document.getElementById('upload-status');
+
+const progressText = document.getElementById('progress-text');
+const progressBarFill = document.getElementById('progress-bar-fill');
+const questionText = document.getElementById('question-text');
+const answerInput = document.getElementById('answer-input');
+const submitAnswerBtn = document.getElementById('submit-answer-btn');
+const gradingStatus = document.getElementById('grading-status');
+const gradeResult = document.getElementById('grade-result');
+
+const summaryTotal = document.getElementById('summary-total');
+const summaryList = document.getElementById('summary-list');
+const restartBtn = document.getElementById('restart-btn');
+
+// ---------- ฟังก์ชันช่วยสลับหน้า (section) ----------
+function showSection(section) {
+  uploadSection.classList.add('hidden');
+  quizSection.classList.add('hidden');
+  summarySection.classList.add('hidden');
+  section.classList.remove('hidden');
+}
+
+// จำชื่อผู้ใช้ไว้ใน localStorage เพื่อไม่ต้องพิมพ์ใหม่ทุกครั้งที่เข้าเว็บ
+studentNameInput.value = localStorage.getItem('studentName') || '';
+
+// ---------- ขั้นที่ 1: อัปโหลดสไลด์ → ขอโจทย์จาก AI ----------
+uploadForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const studentName = studentNameInput.value.trim();
+  const file = slideInput.files[0];
+
+  if (!studentName) {
+    uploadStatus.textContent = 'กรุณาพิมพ์ชื่อของคุณก่อน';
+    uploadStatus.classList.add('error');
+    return;
+  }
+  if (!file) {
+    uploadStatus.textContent = 'กรุณาเลือกไฟล์ PDF ก่อน';
+    uploadStatus.classList.add('error');
+    return;
+  }
+
+  localStorage.setItem('studentName', studentName);
+
+  const formData = new FormData();
+  formData.append('slide', file);
+  formData.append('studentName', studentName);
+  formData.append('numQuestions', numQuestionsInput.value || 10);
+
+  generateBtn.disabled = true;
+  uploadStatus.classList.remove('error');
+  uploadStatus.textContent = 'กำลังอ่านสไลด์และให้ AI ออกโจทย์... (อาจใช้เวลาประมาณ 30-60 วินาที กรุณารอสักครู่)';
+
+  try {
+    const res = await fetch('/api/generate-questions', {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'สร้างโจทย์ไม่สำเร็จ');
+    }
+    if (!data.questions || data.questions.length === 0) {
+      throw new Error('AI ไม่สามารถสร้างโจทย์จากสไลด์นี้ได้ ลองไฟล์อื่นดู');
+    }
+
+    // เก็บโจทย์ทั้งหมดไว้ แล้วเริ่มทำข้อที่ 1
+    questions = data.questions;
+    currentIndex = 0;
+    results = [];
+
+    uploadStatus.textContent = '';
+    renderQuestion();
+    showSection(quizSection);
+  } catch (err) {
+    uploadStatus.textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+    uploadStatus.classList.add('error');
+  } finally {
+    generateBtn.disabled = false;
+  }
+});
+
+// ---------- ขั้นที่ 2: แสดงโจทย์ข้อปัจจุบัน ----------
+function renderQuestion() {
+  const q = questions[currentIndex];
+
+  progressText.textContent = `ข้อที่ ${currentIndex + 1} จาก ${questions.length}`;
+  progressBarFill.style.width = `${(currentIndex / questions.length) * 100}%`;
+
+  questionText.textContent = q.question;
+  answerInput.value = '';
+  answerInput.disabled = false;
+  answerInput.focus();
+
+  submitAnswerBtn.textContent = 'ส่งคำตอบ';
+  submitAnswerBtn.disabled = false;
+  submitAnswerBtn.classList.remove('hidden');
+
+  gradingStatus.textContent = '';
+  gradingStatus.classList.remove('error');
+  gradeResult.classList.add('hidden');
+  gradeResult.innerHTML = '';
+}
+
+// ---------- ส่งคำตอบไปให้ AI ตรวจ ----------
+submitAnswerBtn.addEventListener('click', async () => {
+  const studentAnswer = answerInput.value.trim();
+  if (!studentAnswer) {
+    gradingStatus.textContent = 'กรุณาพิมพ์คำตอบก่อนส่ง';
+    gradingStatus.classList.add('error');
+    return;
+  }
+
+  const q = questions[currentIndex];
+
+  submitAnswerBtn.disabled = true;
+  answerInput.disabled = true;
+  gradingStatus.classList.remove('error');
+  gradingStatus.textContent = 'กำลังตรวจคำตอบ...';
+
+  try {
+    const res = await fetch('/api/grade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: q.question,
+        answerKey: q.answerKey,
+        studentAnswer: studentAnswer,
+      }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'ตรวจคำตอบไม่สำเร็จ');
+    }
+
+    // เก็บผลลัพธ์ของข้อนี้ไว้สำหรับหน้าสรุปท้ายสุด
+    results.push({
+      question: q.question,
+      answerKey: q.answerKey,
+      studentAnswer: studentAnswer,
+      correct: data.correct,
+      score: data.score,
+      feedback: data.feedback,
+    });
+
+    showGradeResult(data);
+    gradingStatus.textContent = '';
+  } catch (err) {
+    gradingStatus.textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+    gradingStatus.classList.add('error');
+    submitAnswerBtn.disabled = false;
+    answerInput.disabled = false;
+  }
+});
+
+// ---------- แสดงผลตรวจของข้อปัจจุบัน + ปุ่มไปข้อถัดไป ----------
+function showGradeResult(data) {
+  const isLast = currentIndex === questions.length - 1;
+  const cardClass = data.correct ? 'correct' : 'incorrect';
+  const badgeLabel = data.correct ? 'ถูกต้อง' : 'ยังไม่ถูกต้อง';
+
+  gradeResult.innerHTML = `
+    <div class="result-card ${cardClass}">
+      <div class="result-badge ${cardClass}">${badgeLabel}</div>
+      <div class="result-score">คะแนน: ${data.score} / 10</div>
+      <div class="result-feedback">${escapeHtml(data.feedback || '')}</div>
+    </div>
+    <button id="next-btn">${isLast ? 'ดูสรุปผลคะแนน' : 'ข้อถัดไป'}</button>
+  `;
+  gradeResult.classList.remove('hidden');
+
+  submitAnswerBtn.classList.add('hidden');
+
+  document.getElementById('next-btn').addEventListener('click', () => {
+    if (isLast) {
+      showSummary();
+    } else {
+      currentIndex++;
+      renderQuestion();
+    }
+  });
+}
+
+// ---------- ขั้นที่ 3: หน้าสรุปผลคะแนนรวม ----------
+function showSummary() {
+  const totalScore = results.reduce((sum, r) => sum + (Number(r.score) || 0), 0);
+  const maxScore = questions.length * 10;
+
+  summaryTotal.textContent = `ได้คะแนนรวม ${totalScore} / ${maxScore}`;
+
+  summaryList.innerHTML = results.map((r, i) => `
+    <div class="summary-item">
+      <h3>ข้อที่ ${i + 1}: ${r.correct ? '✅' : '❌'} (${r.score}/10)</h3>
+      <p><span class="label">โจทย์:</span> ${escapeHtml(r.question)}</p>
+      <p><span class="label">คำตอบของคุณ:</span> ${escapeHtml(r.studentAnswer)}</p>
+      <p><span class="label">เฉลย:</span> ${escapeHtml(r.answerKey)}</p>
+      <p><span class="label">คำอธิบาย:</span> ${escapeHtml(r.feedback || '')}</p>
+    </div>
+  `).join('');
+
+  showSection(summarySection);
+}
+
+// ---------- เริ่มทำข้อสอบชุดใหม่ ----------
+restartBtn.addEventListener('click', () => {
+  questions = [];
+  currentIndex = 0;
+  results = [];
+  uploadForm.reset();
+  uploadStatus.textContent = '';
+  showSection(uploadSection);
+});
+
+// ---------- ป้องกันปัญหา HTML injection เวลาแสดงข้อความจาก AI/ผู้ใช้ ----------
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
