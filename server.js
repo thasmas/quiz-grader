@@ -3,8 +3,7 @@ const express = require('express');
 const multer = require('multer');
 const { PDFParse } = require('pdf-parse');
 const { GoogleGenAI } = require('@google/genai');
-const fs = require('fs');
-const path = require('path');
+const { Redis } = require('@upstash/redis');
 const crypto = require('crypto');
 
 const app = express();
@@ -25,21 +24,9 @@ app.use(express.static('public'));
 
 const upload = multer({ storage: multer.memoryStorage() });
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-// ---------- เก็บ log คำถามที่แต่ละคนเคยถูกถามไปแล้ว (กันออกโจทย์ซ้ำเมื่อทำไฟล์เดิมซ้ำ) ----------
-const LOG_FILE = path.join(__dirname, 'used-questions.json');
-
-function loadUsedQuestions() {
-  try {
-    return JSON.parse(fs.readFileSync(LOG_FILE, 'utf-8'));
-  } catch {
-    return {};
-  }
-}
-
-function saveUsedQuestions(log) {
-  fs.writeFileSync(LOG_FILE, JSON.stringify(log, null, 2));
-}
+// เก็บ log คำถามที่แต่ละคนเคยถูกถามไปแล้วไว้ใน Upstash Redis (ไม่ใช่ไฟล์บนดิสก์)
+// เพราะดิสก์ของ Render เป็นแบบชั่วคราว ข้อมูลจะหายทุกครั้งที่ deploy ใหม่
+const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
 
 function hashFile(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
@@ -66,8 +53,8 @@ app.post('/api/generate-questions', upload.single('slide'), async (req, res) => 
 
     // เช็คว่าคนนี้เคยทำไฟล์นี้ (เนื้อหาเดียวกัน) มาก่อนหรือเปล่า จะได้ไม่ออกคำถามซ้ำ
     const fileHash = hashFile(req.file.buffer);
-    const usedLog = loadUsedQuestions();
-    const previousQuestions = usedLog[fileHash]?.[studentName] || [];
+    const redisKey = `used-questions:${fileHash}:${studentName}`;
+    const previousQuestions = (await redis.get(redisKey)) || [];
 
     const avoidRepeatSection = previousQuestions.length > 0
       ? `\nคำถามต่อไปนี้เคยถูกถามกับนักเรียนคนนี้ไปแล้วจากสไลด์ชุดนี้ ห้ามออกคำถามซ้ำหรือคล้ายกันอีก ให้เลือกประเด็นอื่นในเนื้อหาที่ยังไม่เคยถามแทน เพื่อให้ครอบคลุมเนื้อหาทั้งไฟล์มากขึ้น:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
@@ -98,9 +85,7 @@ ${avoidRepeatSection}
     const questions = JSON.parse(text);
 
     // บันทึกคำถามชุดนี้ลง log กันซ้ำในครั้งถัดไป
-    usedLog[fileHash] = usedLog[fileHash] || {};
-    usedLog[fileHash][studentName] = previousQuestions.concat(questions.map(q => q.question));
-    saveUsedQuestions(usedLog);
+    await redis.set(redisKey, previousQuestions.concat(questions.map(q => q.question)));
 
     res.json({ questions });
   } catch (err) {
