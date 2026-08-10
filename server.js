@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const multer = require('multer');
 const { PDFParse } = require('pdf-parse');
+const OpenAI = require('openai');
+const nodeFetch = require('node-fetch');
 const { GoogleGenAI } = require('@google/genai');
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +14,11 @@ app.use(express.json());
 app.use(express.static('public'));
 
 const upload = multer({ storage: multer.memoryStorage() });
+// ออกโจทย์ (งานหนัก ไม่บ่อย) ใช้ Gemini — ตรวจคำตอบ (งานเบา บ่อยมาก) ใช้ Kimi ฟรีผ่าน TokenRouter
+// เพื่อประหยัดโควต้าฟรีของ Gemini ให้ใช้ได้นานขึ้น
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// ใช้ node-fetch แทน fetch built-in ของ Node เพราะ fetch built-in ค้างไม่ตอบกับเซิร์ฟเวอร์ของ TokenRouter
+const kimi = new OpenAI({ apiKey: process.env.TOKENROUTER_API_KEY, baseURL: 'https://api.tokenrouter.com/v1', fetch: nodeFetch });
 
 // ---------- เก็บ log คำถามที่แต่ละคนเคยถูกถามไปแล้ว (กันออกโจทย์ซ้ำเมื่อทำไฟล์เดิมซ้ำ) ----------
 const LOG_FILE = path.join(__dirname, 'used-questions.json');
@@ -114,11 +120,11 @@ app.post('/api/grade', async (req, res) => {
 {"correct": true/false, "score": ตัวเลข0-10, "feedback": "คำอธิบายสั้นๆ ว่าทำไมถูกหรือผิด"}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
+    const response = await kimi.chat.completions.create({
+      model: 'moonshotai/kimi-k3-free',
+      messages: [{ role: 'user', content: prompt }],
     });
-    const text = response.text.replace(/```json|```/g, '').trim();
+    const text = response.choices[0].message.content.replace(/```json|```/g, '').trim();
     res.json(JSON.parse(text));
   } catch (err) {
     console.error(err);
