@@ -10,6 +10,18 @@ const path = require('path');
 const crypto = require('crypto');
 
 const app = express();
+
+// log ทุก request ที่เข้ามา + เวลาที่ใช้ ให้เห็นใน Render Logs ว่าตอนนี้กำลังทำอะไรอยู่
+// ต้องอยู่ก่อน express.static เสมอ ไม่งั้น request ไฟล์หน้าเว็บจะไม่ถูก log (จบที่ static ไปก่อนถึงตรงนี้)
+app.use((req, res, next) => {
+  const start = Date.now();
+  console.log(`→ ${req.method} ${req.path}`);
+  res.on('finish', () => {
+    console.log(`← ${req.method} ${req.path} ${res.statusCode} (${Date.now() - start}ms)`);
+  });
+  next();
+});
+
 app.use(express.json());
 app.use(express.static('public'));
 
