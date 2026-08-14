@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แบบทดสอบ ปรัชญา ตรรกศาสตร์ และการคิดเชิงวิพากษ์</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --amber: #d97706;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Tahoma, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px;
+  }
+  .container { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 1.3rem; text-align: center; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .hidden { display: none !important; }
+
+  .progress { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
+  .progress-bar-fill { height: 100%; background: var(--blue); transition: width 0.3s ease; }
+
+  #question-text { font-size: 1.1rem; line-height: 1.6; margin: 0 0 18px 0; white-space: pre-line; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-align: left;
+    padding: 12px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    font-size: 1rem;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--text);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--blue); }
+  .option-btn:disabled { cursor: default; }
+  .option-label {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 0.9rem;
+  }
+  .option-text { flex: 1; padding-top: 2px; }
+
+  .option-btn.correct { border-color: var(--green); background: var(--green-bg); }
+  .option-btn.correct .option-label { background: var(--green); color: white; }
+  .option-btn.incorrect { border-color: var(--red); background: var(--red-bg); }
+  .option-btn.incorrect .option-label { background: var(--red); color: white; }
+  .option-btn.dim { opacity: 0.55; }
+
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+  .feedback.incorrect { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+
+  button.next-btn {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px 24px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.next-btn:hover { background: var(--blue-dark); }
+
+  .summary-total { text-align: center; font-size: 1.8rem; font-weight: bold; color: var(--blue); margin-bottom: 4px; }
+  .summary-percent { text-align: center; color: var(--text-muted); margin-bottom: 20px; }
+  .summary-item { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  .summary-item h3 { margin: 0 0 8px 0; font-size: 0.98rem; line-height: 1.5; }
+  .summary-item p { margin: 4px 0; font-size: 0.9rem; line-height: 1.5; }
+  .summary-item .label { font-weight: bold; color: var(--text-muted); }
+  .summary-item.correct { border-left: 4px solid var(--green); }
+  .summary-item.incorrect { border-left: 4px solid var(--red); }
+
+  button.secondary {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px 24px;
+    background: #475569;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.secondary:hover { background: #334155; }
+
+  .disclaimer {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 20px;
+    line-height: 1.5;
+  }
+
+  #start-section p { line-height: 1.6; }
+  #start-section .stat-row { display: flex; gap: 12px; margin: 16px 0; }
+  #start-section .stat-box { flex: 1; text-align: center; background: var(--bg); border-radius: 8px; padding: 12px; }
+  #start-section .stat-box .num { font-size: 1.4rem; font-weight: bold; color: var(--blue); }
+  #start-section .stat-box .lbl { font-size: 0.8rem; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📝 แบบทดสอบปรัชญา ตรรกศาสตร์ และการคิดเชิงวิพากษ์</h1>
+  <div class="subtitle">กดตัวเลือก แล้วดูเฉลยได้ทันที</div>
+
+  <!-- ===== หน้าเริ่มต้น ===== -->
+  <section id="start-section">
+    <div class="stat-row">
+      <div class="stat-box"><div class="num" id="stat-total">60</div><div class="lbl">ข้อทั้งหมด</div></div>
+      <div class="stat-box"><div class="num">4</div><div class="lbl">ตัวเลือกต่อข้อ</div></div>
+    </div>
+    <p>ครอบคลุมทฤษฎีความจริง คุณค่า ตรรกศาสตร์แบบจัดประเภท ตรรกศาสตร์สัญลักษณ์ เหตุผลวิบัติ (Fallacies) และนพลักษณ์ (Enneagram)</p>
+    <button class="next-btn" id="start-btn">เริ่มทำแบบทดสอบ</button>
+    <div class="disclaimer">หมายเหตุ: ไฟล์ต้นฉบับไม่มีเฉลยแนบมา เฉลยชุดนี้จัดทำขึ้นจากการวิเคราะห์เนื้อหาแต่ละข้อ หากพบข้อที่คลาดเคลื่อนสามารถแจ้งได้</div>
+  </section>
+
+  <!-- ===== หน้าทำข้อสอบ ===== -->
+  <section id="quiz-section" class="hidden">
+    <div class="progress">
+      <span id="progress-text"></span>
+      <span id="progress-score"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
+
+    <p id="question-text"></p>
+    <div class="options" id="options-container"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn hidden" id="next-btn">ข้อถัดไป</button>
+  </section>
+
+  <!-- ===== หน้าสรุปผล ===== -->
+  <section id="summary-section" class="hidden">
+    <h2 style="text-align:center;">สรุปผลคะแนน</h2>
+    <div class="summary-total" id="summary-total"></div>
+    <div class="summary-percent" id="summary-percent"></div>
+    <div id="summary-list"></div>
+    <button class="secondary" id="restart-btn">ทำแบบทดสอบใหม่</button>
+  </section>
+</div>
+
+<script>
+const LABELS = ['ก', 'ข', 'ค', 'ง'];
+
+const QUESTIONS = [
+{q:"1. ทฤษฎีความจริงแบบ 'การสอดคล้อง' (Correspondence Theory) ตัดสินความจริงจากสิ่งใด?", c:["ผลลัพธ์ที่นำไปใช้ได้จริงในชีวิต","มติเห็นชอบของคนส่วนใหญ่ในสังคม","การเข้ากันได้กับความรู้ที่มีอยู่เดิม","การตรงกันระหว่างความคิดกับข้อเท็จจริง"], a:3},
+{q:"2. ข้อใดจัดเป็น 'คุณค่าในตัวเอง' (Intrinsic Value)?", c:["ความสุขหรือความพึงพอใจลึกๆ","รถยนต์รุ่นใหม่ล่าสุด","ใบปริญญาบัตรจากการศึกษา","เงินตราที่ใช้แลกเปลี่ยนสินค้า"], a:0},
+{q:"3. การใช้ภาษาเพื่อ 'สั่งการ' (Directive Function) มีจุดประสงค์หลักเพื่ออะไร?", c:["เพื่อระบายอารมณ์หรือความรู้สึก","เพื่อรักษาสัมพันธภาพทางสังคม","เพื่อให้ผู้อื่นกระทำตามที่ต้องการ","เพื่อแจ้งข้อมูลหรือข้อเท็จจริง"], a:2},
+{q:"4. ประพจน์แบบ 'E' ในตรรกศาสตร์แบบจัดประเภท (Categorical Logic) หมายถึงข้อใด?", c:["ไม่มี S ตัวใดเป็น P","S บางตัวไม่เป็น P","S บางตัวเป็น P","S ทุกตัวเป็น P"], a:0},
+{q:"5. แนวคิด 'สัจนิยมแบบไร้เดียงสา' (Naïve Realism) เชื่อเรื่องการรับรู้โลกอย่างไร?", c:["โลกเป็นภาพลวงตาที่จิตสร้างขึ้น","ความจริงขึ้นอยู่กับบริบททางวัฒนธรรม","ประสาทสัมผัสหลอกลวงเราเสมอ","เราเห็นโลกตรงตามความเป็นจริงทุกประการ"], a:3},
+{q:"6. ในทางจริยศาสตร์ 'สัมพัทธนิยมทางศีลธรรม' (Moral Relativism) เชื่อว่าอะไร?", c:["ความดีเลวขึ้นอยู่กับสังคมหรือบุคคล","มีกฎศีลธรรมสากลที่ใช้ได้กับทุกคน","ศีลธรรมไม่มีอยู่จริงและไม่มีความหมาย","ศีลธรรมคือการทำตามหน้าที่อย่างเคร่งครัด"], a:0},
+{q:"7. ความสัมพันธ์แบบ 'ขัดแย้ง' (Contradictory) ในจัตุรัสแห่งการค้าน (Square of Opposition) คือคู่ใด?", c:["A และ I","A และ E","I และ O","A และ O"], a:3},
+{q:"8. ข้อใดอธิบายความแตกต่างระหว่าง 'ความสมเหตุสมผล' (Validity) และ 'ความสมบูรณ์' (Soundness) ได้ถูกต้อง?", c:["การอ้างเหตุผลที่สมบูรณ์ต้องสมเหตุสมผลและมีข้ออ้างที่เป็นจริง","ความสมบูรณ์ใช้กับอุปนัย ความสมเหตุสมผลใช้กับนิรนัย","ทั้งสองคำมีความหมายเหมือนกันทุกประการ","ความสมบูรณ์ดูแค่โครงสร้าง แต่ความสมเหตุสมผลดูเนื้อหา"], a:0},
+{q:"9. ในตรรกศาสตร์นิรนัย 'ข้อสรุป' (Conclusion) มีความสัมพันธ์กับ 'ข้ออ้าง' (Premises) อย่างไร?", c:["ข้อสรุปต้องเป็นเรื่องที่ทุกคนรู้อยู่แล้ว","ข้อสรุปต้องตามมาจากข้ออ้างอย่างจำเป็น","ข้อสรุปอาจให้ความรู้ใหม่ที่ไม่อยู่ในข้ออ้าง","ข้อสรุปมีความน่าจะเป็นเพียงเล็กน้อย"], a:1},
+{q:"10. หากประพจน์ A (Universal Affirmative) เป็นจริง ประพจน์ E (Universal Negative) จะเป็นอย่างไร?", c:["ต้องเป็นเท็จ","ต้องเป็นจริงตามไปด้วย","เป็นจริงบ้างเท็จบ้าง","ไม่สามารถระบุได้"], a:0},
+{q:"11. คำว่า 'ความหมายคลุมเครือ' (Ambiguity) เกิดขึ้นเมื่อใด?", c:["เมื่อคำหรือประโยคมีหลายความหมายที่เป็นไปได้","เมื่อคำนั้นมีขอบเขตไม่ชัดเจน","เมื่อไม่มีใครเข้าใจความหมายเลย","เมื่อผู้พูดใช้คำศัพท์ทางวิชาการมากเกินไป"], a:0},
+{q:"12. ตามทัศนะของ 'เหตุผลนิยม' (Rationalism) มนุษย์สามารถเข้าถึงความจริงสูงสุดได้ผ่านทางใด?", c:["ความเชื่อทางศาสนาแบบไม่มีเงื่อนไข","การทำตามสัญชาตญาณสัตว์","การใช้สติปัญญาและตรรกะวิพากษ์","การสังเกตการณ์ในห้องทดลอง"], a:2},
+{q:"13. 'ความรู้จากการบอกเล่า' (Testimony) จะน่าเชื่อถือที่สุดเมื่อใด?", c:["เมื่อผู้พูดเป็นคนที่มีชื่อเสียงโด่งดัง","เมื่อผู้พูดมีประสบการณ์และความเชี่ยวชาญในเรื่องนั้นจริง","เมื่อเรามีความรู้สึกชอบพอผู้พูดเป็นการส่วนตัว","เมื่อเรื่องที่เล่ามีความน่าตื่นเต้นท้าทาย"], a:1},
+{q:"14. แนวคิด 'สัจนิยมเชิงวิพากษ์' (Critical Realism) ต่างจาก 'สัจนิยมแบบไร้เดียงสา' อย่างไร?", c:["เชื่อว่าโลกภายนอกไม่มีอยู่จริง","เชื่อว่าความจริงคือสิ่งที่พระเจ้ากำหนด","เชื่อว่าความจริงเปลี่ยนแปลงตามความพึงพอใจ","เชื่อว่าการรับรู้ของเราอาจมีการตีความและบิดเบือนได้"], a:3},
+{q:"15. สุนทรียศาสตร์แบบ 'อัตวิสัยนิยม' (Subjectivism) เชื่อว่าความงามอยู่ที่ใด?", c:["อยู่ที่สายตาและความรู้สึกของผู้ชม","อยู่ที่ราคาและความนิยมในตลาดศิลปะ","อยู่ที่ความเก่าแก่ของผลงาน","อยู่ที่ตัววัตถุและสัดส่วนที่สมบูรณ์"], a:0},
+{q:"16. เงื่อนไข 'Sufficient Condition' หมายถึงอะไร?", c:["เงื่อนไขที่ขาดไม่ได้เพื่อให้เหตุการณ์เกิดขึ้น","เงื่อนไขที่ไม่เกี่ยวข้องกับผลลัพธ์เลย","เงื่อนไขที่เกิดขึ้นหลังจากผลลัพธ์ปรากฏ","เงื่อนไขที่ถ้ามีแล้วจะการันตีการเกิดเหตุการณ์นั้นทันที"], a:3},
+{q:"17. ในตรรกบท (Syllogism) 'พจน์หลัก' (Major Term) คือพจน์ที่ปรากฏในที่ใด?", c:["เป็นประธานของข้อสรุป","เป็นพจน์ที่เชื่อมข้ออ้างทั้งสอง","เป็นพจน์ที่ไม่ปรากฏในข้ออ้างใดเลย","เป็นภาคแสดงของข้อสรุป"], a:3},
+{q:"18. สัจนิยมเชิงตัวเลข (Mathematical Realism) เชื่อว่าตัวเลขมีสถานะอย่างไร?", c:["เป็นวัตถุทางนามธรรมที่มีอยู่จริงเป็นอิสระจากมนุษย์","เป็นเครื่องมือสำหรับทำธุรกิจเท่านั้น","เป็นภาพสะท้อนของเศรษฐกิจสังคม","เป็นเพียงสัญลักษณ์ที่มนุษย์สมมติขึ้น"], a:0},
+{q:"19. ภาษาแบบ 'อารมณ์' (Expressive Function) ไม่สามารถตรวจสอบด้วยอะไร?", c:["ความจริงหรือเท็จ","บริบททางสังคม","ปฏิกิริยาของผู้ฟัง","ระดับความดังของเสียง"], a:0},
+{q:"20. กฎ 'Identity' ในตรรกศาสตร์กล่าวว่าอย่างไร?", c:["ประพจน์จะเป็นทั้งจริงและเท็จพร้อมกันไม่ได้","ถ้าประพจน์จริง มันก็ต้องจริง","ทุกสิ่งต้องมีเหตุผลเพียงพอเสมอ","ประพจน์ต้องเป็นจริงหรือไม่ก็เท็จอย่างใดอย่างหนึ่ง"], a:1},
+{q:"21. ประพจน์ที่มีการ 'กระจาย' (Distributed) ทั้งพจน์ประธานและพจน์ภาคแสดงคือข้อใด?", c:["E (No S are P)","A (All S are P)","I (Some S are P)","O (Some S are not P)"], a:0},
+{q:"22. ทฤษฎีจริยธรรมแบบ 'คุณธรรมนิยม' (Virtue Ethics) ของอริสโตเติลเน้นที่ใด?", c:["การสะสมบุญบารมีเพื่อชาติหน้า","การฝึกฝนตนเองให้เป็นคนมีลักษณะนิสัยที่ดีงาม","การมีอิสระจากความต้องการทั้งปวง","การปฏิบัติตามกฎหมายบ้านเมือง"], a:1},
+{q:"23. ความสัมพันธ์แบบ 'Subalternation' ระหว่าง A และ I หมายความว่าอย่างไร?", c:["ทั้งคู่เป็นจริงพร้อมกันไม่ได้","ไม่มีความสัมพันธ์กันในทางตรรกะ","ถ้า I จริง A ต้องจริงตามด้วย","ถ้า A จริง I ต้องจริงตามด้วย"], a:3},
+{q:"24. นักปรัชญากลุ่ม 'Logical Positivism' เชื่อว่าข้อความที่มีความหมายต้องทำสิ่งใดได้?", c:["ต้องเป็นที่ยอมรับของศาสนจักร","ต้องสามารถพิสูจน์ยืนยันได้ด้วยประสบการณ์ (Verification)","ต้องไพเราะน่าฟัง","ต้องแปลเป็นภาษาต่างประเทศได้"], a:1},
+{q:"25. ข้อใดเป็นตัวอย่างของ 'ความลวงทางจิต' (Cognitive Bias) ที่กระทบต่อการสร้างความรู้?", c:["การสายตาสั้นหรือยาว","การมีนิสัยประหยัดอดออม","การลืมกุญแจรถไว้ในบ้าน","Confirmation Bias (การเลือกเชื่อข้อมูลที่ตรงกับใจ)"], a:3},
+{q:"26. ปรัชญาแขนง 'อภิปรัชญา' (Metaphysics) ศึกษาเกี่ยวกับอะไร?", c:["ธรรมชาติของความเป็นจริงและสิ่งที่ดำรงอยู่","กฎเกณฑ์การใช้ภาษาอย่างถูกต้อง","เกณฑ์การตัดสินความงาม","วิธีการหาความรู้ที่ถูกต้อง"], a:0},
+{q:"27. ในตรรกศาสตร์นิรนัย หาก 'ข้อสรุปเป็นเท็จ' เราสามารถบอกอะไรได้บ้าง?", c:["ข้ออ้างต้องเป็นเท็จทั้งหมดแน่นอน","ตรรกศาสตร์ใช้ไม่ได้ผลในกรณีนี้","ผู้พูดตั้งใจจะโกหกเรา","การอ้างเหตุผลนั้นไม่สมบูรณ์ (Unsound)"], a:3},
+{q:"28. ประพจน์แบบ 'O' และ 'I' มีความสัมพันธ์กันแบบใด?", c:["Contradictory","Subcontrary","Contrary","Identity"], a:1},
+{q:"29. ข้อใดสรุปความหมายของ 'คุณค่าปรนัย' (Objective Value) ได้ถูกต้อง?", c:["คุณค่าที่ถูกกำหนดโดยรัฐบาล","คุณค่าที่วัดได้เป็นตัวเลขเท่านั้น","คุณค่าที่ทุกคนต้องชอบเหมือนกันหมด","คุณค่าที่มีอยู่ในตัวสิ่งนั้นเองโดยไม่ขึ้นกับการรับรู้"], a:3},
+{q:"30. ข้อใดคือลักษณะสำคัญของ \"ประพจน์\" (Proposition)?", c:["ต้องเป็นประโยคคำถามหรือคำสั่งเท่านั้น","ต้องแสดงออกในรูปของภาษา และมีค่าความจริงเป็นจริงหรือเท็จอย่างใดอย่างหนึ่ง","ต้องมีรูปแบบประพจน์เป็น AEIO และมี 3 เทอมเสมอ","เป็นประโยคที่ไม่สามารถระบุค่าความจริงได้"], a:1},
+{q:"31. ข้อความหรือประโยคประเภทใดต่อไปนี้ ไม่นับว่าเป็นประพจน์?", c:["ประโยคบอกเล่า","ประโยคปฏิเสธ","ประโยคคำถาม คำสั่ง และขอร้อง","ประโยคที่มีภาคประธานและภาคแสดง"], a:2},
+{q:"32. คำว่า \"Valid\" (ความสมเหตุสมผล) ในทางตรรกศาสตร์หมายถึงอะไร?", c:["ข้ออ้างและข้อสรุปตรงและสอดคล้องกับข้อเท็จจริงในโลก","ค่าความจริงของข้ออ้างและข้อสรุปสัมพันธ์กันตามรูปแบบการอ้างเหตุผล","การอ้างเหตุผลที่มีจำนวนประพจน์มากกว่า 5 ประพจน์ขึ้นไป","ข้อสรุปที่เป็นจริงเสมอโดยไม่สนใจข้ออ้าง"], a:1},
+{q:"33. การอ้างเหตุผล: \"ถ้าวันนี้ฝนตก แล้วถนนจะเปียก / ถนนเปียก / ดังนั้น ฝนตก\" ข้อสรุปนี้สมเหตุสมผลหรือไม่ เพราะเหตุใด?", c:["สมเหตุสมผล เพราะเป็นไปตามกฎ Modus Ponens","สมเหตุสมผล เพราะเป็นไปตามกฎ Modus Tollens","ไม่สมเหตุสมผล เพราะถนนอาจเปียกจากสาเหตุอื่นได้","ไม่สมเหตุสมผล เพราะข้ออ้างแรกเป็นเท็จ"], a:2},
+{q:"34. พิจารณาข้อความ: \"ถ้าร้านเจิด Cafe เป็นร้านสเปเชี่ยล จะต้องมีเมล็ดกาแฟหลากหลายให้เลือก แต่นี่ร้านไม่มีเมล็ดหลากหลายให้เลือก แสดงว่าไม่ใช่ร้านสเปเชี่ยล\" เป็นการอนุมานตามกฎใด?", c:["Modus Ponens","Modus Tollens","Hypothetical Syllogism","Disjunctive Syllogism"], a:1},
+{q:"35. การอ้างเหตุผลแบบ Disjunctive Syllogism มีลักษณะอย่างไร?", c:["เชื่อมด้วย \"ถ้า...แล้ว...\"","เชื่อมด้วย \"และ\" และปฏิเสธทั้งสองประพจน์","อ้างความสัมพันธ์แบบตัวเลือก \"หรือ\" เมื่อประพจน์หนึ่งเป็นเท็จ อีกประพจน์จะเป็นจริง","เป็นการอ้างอุปนัยจากกรณีเฉพาะ"], a:2},
+{q:"36. หากโครงสร้าง Argument เป็น P → Q และมีข้ออ้างที่สองเป็น ∼P จะสรุปได้อย่างไร?", c:["สรุปได้เป็น ∼Q","สรุปได้เป็น Q","ไม่สามารถสรุป ∼Q ได้อย่างสมเหตุสมผล","สรุปได้เป็น P"], a:2},
+{q:"37. ประพจน์เงื่อนไข (Conditional Statement) หมายถึงประพจน์ที่มีลักษณะอย่างไร?", c:["ประพจน์ที่ค่าความจริงต้องสอดคล้องกันตามตัวเงื่อนไข","ประพจน์ที่ไม่มีตัวเชื่อมใดๆ","ประพจน์ที่แยกข้ออ้างและข้อสรุปออกจากกันไม่ได้","ประพจน์ที่เป็นเท็จเสมอ"], a:0},
+{q:"38. ข้อใดจัดอยู่ในกลุ่ม Fallacies of Relevance (เหตุผลวิบัติเรื่องความเกี่ยวข้อง)?", c:["Equivocation","Argument against the Person (Ad Hominem)","Begging the Question","Hasty Generalization"], a:1},
+{q:"39. คำพูดที่ว่า \"เบี่ยงประเด็นเรื่องโลกร้อนไปพูดเรื่องปัญหาการเมืองแทน\" เป็นลักษณะของเหตุผลวิบัติใด?", c:["Straw Man","Red Herring","Ad Hominem","Appeal to Force"], a:1},
+{q:"40. เหตุผลวิบัติแบบ \"Straw Man\" (หุ่นฟาง) มีลักษณะอย่างไร?", c:["การบิดเบือนเนื้อหาฝ่ายตรงข้ามให้ดูลดทอน/ง่าย แล้วบุกโต้แย้ง","การใช้อำนาจข่มขู่บังคับให้ยอมรับ","การโจมตีที่คุณสมบัติส่วนตัวของผู้พูด","การอ้างความสงสารเพื่อขอคะแนน"], a:0},
+{q:"41. ลักษณะสำคัญของ Fallacies of Presumption คืออะไร?", c:["การใช้คำที่มีหลายความหมาย","ข้ออ้างมีการยอมรับสมมติฐานที่ยังไม่ได้ยืนยันเอาไว้ก่อน","ข้ออ้างไม่เกี่ยวข้องกับข้อสรุปโดยสิ้นเชิง","การสรุปเหมารวมจากกรณีเฉพาะ"], a:1},
+{q:"42. เหตุผลวิบัติที่เกิดจากการใช้คำเดียวกันแต่มีความหมายคลุมเครือหรือเปลี่ยนไปใน Argument เรียกว่าอะไร?", c:["Amphiboly","Equivocation","Composition","Division"], a:1},
+{q:"43. ข้อใดคือความหมายของเหตุผลวิบัติแบบ Composition?", c:["การสรุปอ้างอิงคุณลักษณะจากส่วนย่อยไปสู่ส่วนรวมทั้งหมด","การนำคุณลักษณะส่วนรวมมาสรุปย้อนกลับไปหาองค์ประกอบย่อย","การเน้นน้ำหนักเสียงในคำพูดต่างกัน","การสร้างความหมายหลายนัยในไวยากรณ์"], a:0},
+{q:"44. การอ้างว่า \"สิ่งที่พูดเป็นจริง เพราะยังไม่มีใครสามารถพิสูจน์ได้ว่ามันเป็นเท็จ\" คือเหตุผลวิบัติใด?", c:["Argument from Ignorance (ad Ignorantiam)","Appeal to Inappropriate Authority","False Cause","Hasty Generalization"], a:0},
+{q:"45. อาการ \"เก่งหลังเกม\" ที่ชอบพูดว่า \"ฉันว่าแล้วเชียวว่าบริษัทนี้ต้องขาดทุน\" ตรงกับข้อใด?", c:["Overconfidence Effect","Hindsight Bias","Anchoring Bias","Groupthink"], a:1},
+{q:"46. ปรากฏการณ์ \"Groupthink\" (ปัญหาการคิดกันเป็นกลุ่ม) คืออะไร?", c:["การใช้ตรรกศาสตร์สัญลักษณ์ในการตัดสินใจกลุ่ม","ความต้องการความกลมกลืนในกลุ่มจนลดทอนการคิดเชิงวิพากษ์และการตัดสินใจอย่างมีเหตุผล","การแลกเปลี่ยนความรู้เพื่อหาทางออกที่ดีที่สุด","การแบ่งหน้าที่ตามความเชี่ยวชาญของสมาชิก"], a:1},
+{q:"47. แรงจูงใจพื้นฐานของคน \"ลักษณ์ 1 (คนสมบูรณ์แบบ)\" คืออะไร?", c:["ต้องการดำเนินชีวิตในแบบที่ถูกต้อง ปรับปรุงตนเองและสิ่งรอบข้าง","ต้องการเป็นที่รักและมีคนเห็นคุณค่า","ต้องการความสำเร็จและหลีกเลี่ยงความล้มเหลว","ต้องการความมั่นคงปลอดภัย"], a:0},
+{q:"48. คน \"ลักษณ์ 2 (ผู้ให้)\" มีแรงจูงใจหลักตรงกับข้อใด?", c:["ต้องการรู้และเข้าใจสิ่งต่างๆ","ต้องการเป็นที่รัก มีคนเห็นคุณค่า และแสดงความรู้สึกดีๆ ต่อผู้อื่น","ต้องการพึ่งพาตนเองและแสดงความเข้มแข็ง","ต้องการรักษาความปรองดอง"], a:1},
+{q:"49. ความต้องการสร้างผลงาน หลีกเลี่ยงความล้มเหลว และสร้างความสำเร็จ เป็นแรงจูงใจของคนลักษณ์ใด?", c:["ลักษณ์ 2","ลักษณ์ 3","ลักษณ์ 4","ลักษณ์ 7"], a:1},
+{q:"50. คน \"ลักษณ์ 4 (คนปัจเจก/คนโศกซึ้ง)\" มีจุดเด่นในเรื่องใด?", c:["ชอบการแข่งขันและเป็นผู้นำ","มีความคิดสร้างสรรค์ เข้าถึงสุนทรียะ และค้นหาความหมายชีวิตลึกซึ้ง","วางแผนกิจกรรมสนุกๆ ได้ดี","ยึดมั่นในกฎระเบียบอย่างเคร่งครัด"], a:1},
+{q:"51. ข้อใดระบุลักษณะของคน \"ลักษณ์ 5\" ได้ถูกต้อง?", c:["ถอยห่างและมองสิ่งต่างๆ โดยไม่ใช้อารมณ์ สงบได้ในยามวิกฤต","ชอบแสดงออกอย่างโผงผาง","ปรับตัวเข้าหาทุกคนได้อย่างรวดเร็ว","มีความสุขกับการทำกิจกรรมกลุ่มใหญ่เสมอ"], a:0},
+{q:"52. ลักษณะเด่น 2 แบบของ \"ลักษณ์ 6 (ผู้คุ้มกัน/ผู้ซื่อสัตย์)\" ที่สามารถปรากฏในคนเดียวกันได้คืออะไร?", c:["แบบร่าเริง และ แบบเศร้าซึม","แบบกลัวแล้วถอย และ แบบสู้ความกลัว (เดินหน้าชน)","แบบสมบูรณ์แบบ และ แบบปล่อยวาง","แบบชอบสังคม และ แบบเก็บตัว"], a:1},
+{q:"53. แรงจูงใจหลักของคน \"ลักษณ์ 6\" คือข้อใด?", c:["ต้องการความมั่นคงปลอดภัย","ต้องการอำนาจในการควบคุม","ต้องการความโดดเด่นไม่เหมือนใคร","ต้องการหลีกเลี่ยงงานหนัก"], a:0},
+{q:"54. คน \"ลักษณ์ 7 (นักเผชิญภัย/ผู้มองในแง่ดี)\" มีแรงจูงใจหลักในการดำเนินชีวิตอย่างไร?", c:["ต้องการหาความสุข ทำกิจกรรมสนุกๆ และหลีกเลี่ยงความทุกข์/เรื่องเจ็บปวด","ต้องการช่วยเหลือคนที่ตกทุกข์ได้ยาก","ต้องการควบคุมสถานการณ์ทุกอย่าง","ต้องการความสงบเงียบ"], a:0},
+{q:"55. คำนิยามหรือชื่อเรียกของคน \"ลักษณ์ 8\" คือข้อใด?", c:["ผู้สังเกตการณ์","ผู้ท้าทาย / เจ้านายผู้ปกป้อง","นักไกล่เกลี่ย","ผู้ใฝ่สำเร็จ"], a:1},
+{q:"56. แรงจูงใจของคน \"ลักษณ์ 8\" คือข้อใด?", c:["การพึ่งตัวเอง แสดงความเข้มแข็ง และหลีกเลี่ยงความอ่อนแอ","การทำให้คนอื่นชื่นชอบตนเอง","การประนีประนอมทุกกรณี","การรักษากฎเกณฑ์อย่างเคร่งครัด"], a:0},
+{q:"57. แรงจูงใจของคน \"ลักษณ์ 9 (นักไกล่เกลี่ย/ผู้ประสานไมตรี)\" คือข้อใด?", c:["รักษาความปรองดอง กลมกลืนกับผู้อื่น และหลีกเลี่ยงความขัดแย้ง","แสวงหาเกียรติยศและชื่อเสียง","ต้องการเป็นผู้นำกลุ่ม","ต้องการแก้ปัญหาความยากจน"], a:0},
+{q:"58. ลักษณ์ใดใน Enneagram ที่เอกสารระบุว่ามักจะรับเอาลักษณะของทั้ง 8 ลักษณ์มาไว้ในตัวบางส่วน?", c:["ลักษณ์ 1","ลักษณ์ 3","ลักษณ์ 6","ลักษณ์ 9"], a:3},
+{q:"59. นพลักษณ์ (Enneagram) แบ่งมนุษย์ออกเป็นกี่ลักษณ์ (Personality Types)?", c:["4 ลักษณ์","9 ลักษณ์","12 ลักษณ์","16 ลักษณ์"], a:1},
+{q:"60. หากต้องการทำงานร่วมกับคน \"ลักษณ์ 5\" ให้มีประสิทธิภาพ ควรคำนึงถึงสิ่งใดมากที่สุดตามลักษณะของเขา?", c:["ต้องบังคับให้เขาออกไปทำกิจกรรมกลุ่มบ่อยๆ","เคารพความเป็นส่วนตัวและให้เวลาเขาในการประมวลผลข้อมูล","พูดจาโผงผางและกดดันเขาเร่งด่วน","เน้นการใช้ใช้อารมณ์ความรู้สึกในการคุย"], a:1},
+];
+
+let currentIndex = 0;
+let score = 0;
+let results = [];
+let answered = false;
+
+const startSection = document.getElementById('start-section');
+const quizSection = document.getElementById('quiz-section');
+const summarySection = document.getElementById('summary-section');
+
+document.getElementById('stat-total').textContent = QUESTIONS.length;
+
+const startBtn = document.getElementById('start-btn');
+const progressText = document.getElementById('progress-text');
+const progressScore = document.getElementById('progress-score');
+const progressBarFill = document.getElementById('progress-bar-fill');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('next-btn');
+
+const summaryTotal = document.getElementById('summary-total');
+const summaryPercent = document.getElementById('summary-percent');
+const summaryList = document.getElementById('summary-list');
+const restartBtn = document.getElementById('restart-btn');
+
+function showSection(section) {
+  startSection.classList.add('hidden');
+  quizSection.classList.add('hidden');
+  summarySection.classList.add('hidden');
+  section.classList.remove('hidden');
+}
+
+startBtn.addEventListener('click', () => {
+  currentIndex = 0;
+  score = 0;
+  results = [];
+  renderQuestion();
+  showSection(quizSection);
+});
+
+function renderQuestion() {
+  const item = QUESTIONS[currentIndex];
+  answered = false;
+
+  progressText.textContent = `ข้อที่ ${currentIndex + 1} จาก ${QUESTIONS.length}`;
+  progressScore.textContent = `คะแนน ${score}`;
+  progressBarFill.style.width = `${(currentIndex / QUESTIONS.length) * 100}%`;
+
+  questionText.textContent = item.q;
+  feedback.classList.remove('show', 'correct', 'incorrect');
+  feedback.textContent = '';
+  nextBtn.classList.add('hidden');
+
+  optionsContainer.innerHTML = '';
+  item.c.forEach((choiceText, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-label">${LABELS[i]}</span><span class="option-text"></span>`;
+    btn.querySelector('.option-text').textContent = choiceText;
+    btn.addEventListener('click', () => selectAnswer(i));
+    optionsContainer.appendChild(btn);
+  });
+}
+
+function selectAnswer(selectedIndex) {
+  if (answered) return;
+  answered = true;
+
+  const item = QUESTIONS[currentIndex];
+  const isCorrect = selectedIndex === item.a;
+  if (isCorrect) score++;
+
+  results.push({
+    question: item.q,
+    choices: item.c,
+    correctIndex: item.a,
+    selectedIndex: selectedIndex,
+    isCorrect: isCorrect,
+  });
+
+  const buttons = optionsContainer.querySelectorAll('.option-btn');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === item.a) {
+      btn.classList.add('correct');
+    } else if (i === selectedIndex) {
+      btn.classList.add('incorrect');
+    } else {
+      btn.classList.add('dim');
+    }
+  });
+
+  feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+  feedback.textContent = isCorrect
+    ? '✅ ถูกต้อง!'
+    : `❌ ไม่ถูกต้อง เฉลยคือ ${LABELS[item.a]}. ${item.c[item.a]}`;
+
+  progressScore.textContent = `คะแนน ${score}`;
+  nextBtn.textContent = currentIndex === QUESTIONS.length - 1 ? 'ดูสรุปผลคะแนน' : 'ข้อถัดไป';
+  nextBtn.classList.remove('hidden');
+}
+
+nextBtn.addEventListener('click', () => {
+  if (currentIndex === QUESTIONS.length - 1) {
+    showSummary();
+  } else {
+    currentIndex++;
+    renderQuestion();
+  }
+});
+
+function showSummary() {
+  progressBarFill.style.width = '100%';
+  const percent = Math.round((score / QUESTIONS.length) * 100);
+  summaryTotal.textContent = `ได้คะแนนรวม ${score} / ${QUESTIONS.length}`;
+  summaryPercent.textContent = `คิดเป็น ${percent}%`;
+
+  summaryList.innerHTML = results.map((r, i) => `
+    <div class="summary-item ${r.isCorrect ? 'correct' : 'incorrect'}">
+      <h3>ข้อที่ ${i + 1}: ${r.isCorrect ? '✅' : '❌'}</h3>
+      <p>${escapeHtml(r.question)}</p>
+      <p><span class="label">คำตอบของคุณ:</span> ${LABELS[r.selectedIndex]}. ${escapeHtml(r.choices[r.selectedIndex])}</p>
+      ${!r.isCorrect ? `<p><span class="label">เฉลย:</span> ${LABELS[r.correctIndex]}. ${escapeHtml(r.choices[r.correctIndex])}</p>` : ''}
+    </div>
+  `).join('');
+
+  showSection(summarySection);
+}
+
+restartBtn.addEventListener('click', () => {
+  currentIndex = 0;
+  score = 0;
+  results = [];
+  showSection(startSection);
+});
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
